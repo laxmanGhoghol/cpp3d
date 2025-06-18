@@ -1,0 +1,28 @@
+# Build directories
+/build/
+/CMakeFiles/
+/cmake-build-*/
+
+# CMake generated files
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+CTestTestfile.cmake
+install_manifest.txt
+
+# Compiled binaries
+*.o
+*.a
+*.so
+*.dll
+*.exe
+*.out
+
+# IDE/editor configs
+.vscode/
+.idea/
+*.swp
+
+# User-generated files
+mygame
+*.log
