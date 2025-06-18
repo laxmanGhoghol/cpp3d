@@ -8,17 +8,17 @@ struct vec3d
     float x, y, z;
 };
 
-struct vec2d
-{
-    float u, v;
-};
-
 struct Vertex
 {
     vec3d pos; // position
     // vec3d normal;    // normal
     // vec2d uv;        // uv
     // uint32_t color;  //color
+};
+
+struct mat4
+{
+    float m[4][4] = {0};
 };
 
 class Mesh
@@ -41,6 +41,7 @@ class SDLGameEngine
     SDL_Renderer *renderer;
     SDL_Texture *screenTexture;
     SDL_Window *window;
+    mat4 projectionMatrix;
 
     void initialize()
     {
@@ -114,6 +115,18 @@ public:
         framebuffer = new uint32_t[width * height];
 
         this->initialize();
+
+        float far = 100.0f;
+        float near = 0.1f;
+        float fov = 90.0f;
+        float fovRadians = fov * M_PI / 180.0f;
+        float aspect = (float)width / (float)height;
+
+        projectionMatrix.m[0][0] = 1 / aspect * tanf(fovRadians / 2);
+        projectionMatrix.m[1][1] = 1 / tanf(fovRadians / 2);
+        projectionMatrix.m[2][2] = (near - far) / (near - far);
+        projectionMatrix.m[2][3] = 2 * (near - far) / (far - near);
+        projectionMatrix.m[3][2] = -1.0f;
     }
 
     void start()
@@ -189,13 +202,34 @@ public:
         }
     }
 
+    void projectVertex(Vertex &v)
+    {
+        v.pos.x = (this->projectionMatrix.m[0][0] * v.pos.x) + (this->projectionMatrix.m[0][1] * v.pos.y) + (this->projectionMatrix.m[0][2] * v.pos.z) + (this->projectionMatrix.m[0][3]);
+        v.pos.y = (this->projectionMatrix.m[1][0] * v.pos.x) + (this->projectionMatrix.m[1][1] * v.pos.y) + (this->projectionMatrix.m[1][2] * v.pos.z) + (this->projectionMatrix.m[1][3]);
+        v.pos.z = (this->projectionMatrix.m[2][0] * v.pos.x) + (this->projectionMatrix.m[2][1] * v.pos.y) + (this->projectionMatrix.m[2][2] * v.pos.z) + (this->projectionMatrix.m[2][3]);
+        float w = (this->projectionMatrix.m[3][0] * v.pos.x) + (this->projectionMatrix.m[3][1] * v.pos.y) + (this->projectionMatrix.m[3][2] * v.pos.z) + (this->projectionMatrix.m[3][3]);
+
+        v.pos.x /= w;
+        v.pos.y /= w;
+        v.pos.z /= w;
+    }
     void renderMesh(Mesh &mesh)
     {
         for (size_t i = 0; i < mesh.indices.size(); i += 3)
         {
-            const Vertex &v0 = mesh.vertices[mesh.indices[i]];
-            const Vertex &v1 = mesh.vertices[mesh.indices[i + 1]];
-            const Vertex &v2 = mesh.vertices[mesh.indices[i + 2]];
+            Vertex &v0 = mesh.vertices[mesh.indices[i]];
+            Vertex &v1 = mesh.vertices[mesh.indices[i + 1]];
+            Vertex &v2 = mesh.vertices[mesh.indices[i + 2]];
+
+            v0.pos.z += 1.0f;
+            v1.pos.z += 1.0f;
+            v2.pos.z += 1.0f;
+
+
+            projectVertex(v0);
+            projectVertex(v1);
+            projectVertex(v2);
+
 
             this->drawTriangle(v0.pos, v1.pos, v2.pos);
         }
