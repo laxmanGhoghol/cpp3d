@@ -23,8 +23,15 @@ struct Vertex
 
 class Mesh
 {
+public:
     std::vector<Vertex> vertices;
     std::vector<uint16_t> indices;
+
+    Mesh(std::vector<Vertex> vertices, std::vector<u_int16_t> indices)
+    {
+        this->vertices = vertices;
+        this->indices = indices;
+    }
 };
 
 class SDLGameEngine
@@ -152,7 +159,7 @@ public:
     void virtual onCreate() = 0;
     void virtual onUpdate(float delta) = 0;
 
-    void drawTriangle(vec3d v0, vec3d v1, vec3d v2, uint32_t color)
+    void drawTriangle(vec3d v0, vec3d v1, vec3d v2, uint32_t color = 0xFF044177)
     {
 
         scaleX(v0.x);
@@ -182,6 +189,17 @@ public:
         }
     }
 
+    void renderMesh(Mesh &mesh)
+    {
+        for (size_t i = 0; i < mesh.indices.size(); i += 3)
+        {
+            const Vertex &v0 = mesh.vertices[mesh.indices[i]];
+            const Vertex &v1 = mesh.vertices[mesh.indices[i + 1]];
+            const Vertex &v2 = mesh.vertices[mesh.indices[i + 2]];
+
+            this->drawTriangle(v0.pos, v1.pos, v2.pos);
+        }
+    }
     virtual ~SDLGameEngine()
     {
         SDL_DestroyRenderer(renderer);

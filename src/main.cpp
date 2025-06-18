@@ -12,7 +12,8 @@ public:
 
     void onUpdate(float delta)
     {
-        this->drawTriangle({0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}, 0xFF044177);
+        Mesh triangle({{0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}}, {0, 1, 2});
+        renderMesh(triangle);
     }
 
     ~MyGameEngine()
