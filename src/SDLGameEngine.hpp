@@ -21,6 +21,37 @@ struct mat4
     float m[4][4] = {0};
 };
 
+
+struct Vector4D{
+    float val[4] = {0};
+
+
+    Vector4D(vec3d v, float w){
+        val[0] = v.x;
+        val[1] = v.y;
+        val[2] = v.z;
+        val[3] = w;
+    }
+
+    Vector4D(){}
+
+
+    float& operator[](int i){
+        return val[i];
+    }
+
+};
+
+Vector4D operator*( const mat4& m, const Vector4D& v){
+    Vector4D result;
+    for(int i = 0; i < 4; i++){
+        for(int j = 0; j < 4; j++){
+            result[i] += m.m[i][j] * v.val[j];
+        }
+    }
+    return result;
+};
+
 class Mesh
 {
 public:
@@ -32,6 +63,22 @@ public:
         this->vertices = vertices;
         this->indices = indices;
     }
+
+    void scale(float x, float y, float z){
+            mat4 m = {0.0f};
+            m.m[0][0] = x;
+            m.m[1][1] = y;
+            m.m[2][2] = z;
+            m.m[3][3] = 1.0f;
+
+        for(Vertex& v : vertices){
+            Vector4D temp(v.pos, 1.0f);
+            Vector4D v1 = m * temp;
+            v.pos.x = v1.val[0];
+            v.pos.y = v1.val[1];
+            v.pos.z = v1.val[2];
+        }
+    }
 };
 
 class SDLGameEngine
@@ -41,7 +88,6 @@ class SDLGameEngine
     SDL_Renderer *renderer;
     SDL_Texture *screenTexture;
     SDL_Window *window;
-    mat4 projectionMatrix;
 
     void initialize()
     {
@@ -115,18 +161,6 @@ public:
         framebuffer = new uint32_t[width * height];
 
         this->initialize();
-
-        float far = 100.0f;
-        float near = 0.1f;
-        float fov = 90.0f;
-        float fovRadians = fov * M_PI / 180.0f;
-        float aspect = (float)width / (float)height;
-
-        projectionMatrix.m[0][0] = 1 / aspect * tanf(fovRadians / 2);
-        projectionMatrix.m[1][1] = 1 / tanf(fovRadians / 2);
-        projectionMatrix.m[2][2] = (near - far) / (near - far);
-        projectionMatrix.m[2][3] = 2 * (near - far) / (far - near);
-        projectionMatrix.m[3][2] = -1.0f;
     }
 
     void start()
@@ -176,9 +210,9 @@ public:
     {
 
         scaleX(v0.x);
-        scaleY(v1.y);
+        scaleY(v0.y);
 
-        scaleX(v0.x);
+        scaleX(v1.x);
         scaleY(v1.y);
 
         scaleX(v2.x);
@@ -202,17 +236,6 @@ public:
         }
     }
 
-    void projectVertex(Vertex &v)
-    {
-        v.pos.x = (this->projectionMatrix.m[0][0] * v.pos.x) + (this->projectionMatrix.m[0][1] * v.pos.y) + (this->projectionMatrix.m[0][2] * v.pos.z) + (this->projectionMatrix.m[0][3]);
-        v.pos.y = (this->projectionMatrix.m[1][0] * v.pos.x) + (this->projectionMatrix.m[1][1] * v.pos.y) + (this->projectionMatrix.m[1][2] * v.pos.z) + (this->projectionMatrix.m[1][3]);
-        v.pos.z = (this->projectionMatrix.m[2][0] * v.pos.x) + (this->projectionMatrix.m[2][1] * v.pos.y) + (this->projectionMatrix.m[2][2] * v.pos.z) + (this->projectionMatrix.m[2][3]);
-        float w = (this->projectionMatrix.m[3][0] * v.pos.x) + (this->projectionMatrix.m[3][1] * v.pos.y) + (this->projectionMatrix.m[3][2] * v.pos.z) + (this->projectionMatrix.m[3][3]);
-
-        v.pos.x /= w;
-        v.pos.y /= w;
-        v.pos.z /= w;
-    }
     void renderMesh(Mesh &mesh)
     {
         for (size_t i = 0; i < mesh.indices.size(); i += 3)
@@ -220,16 +243,6 @@ public:
             Vertex &v0 = mesh.vertices[mesh.indices[i]];
             Vertex &v1 = mesh.vertices[mesh.indices[i + 1]];
             Vertex &v2 = mesh.vertices[mesh.indices[i + 2]];
-
-            v0.pos.z += 1.0f;
-            v1.pos.z += 1.0f;
-            v2.pos.z += 1.0f;
-
-
-            projectVertex(v0);
-            projectVertex(v1);
-            projectVertex(v2);
-
 
             this->drawTriangle(v0.pos, v1.pos, v2.pos);
         }

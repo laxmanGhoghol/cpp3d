@@ -13,6 +13,8 @@ public:
     void onUpdate(float delta)
     {
         Mesh triangle({{0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}}, {0, 1, 2});
+        triangle.scale(0.5f, 0.5f, 1.0f);
+
         renderMesh(triangle);
     }
 
